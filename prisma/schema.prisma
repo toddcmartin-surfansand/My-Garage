@@ -1,0 +1,148 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String      @id @default(cuid())
+  email         String      @unique
+  name          String?
+  password      String
+  role          String      @default("user") // "user" or "admin"
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  equipment     Equipment[]
+}
+
+model Equipment {
+  id                String             @id @default(cuid())
+  userId            String
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Basic Info
+  name              String
+  category          String             // heavy_machinery, compaction, concrete, generator, light_tower, pump, air_compressor, power_tool
+  make              String?
+  model             String?
+  serialNumber      String?
+  vin               String?
+  year              Int?
+
+  // Additional Details
+  tireDetails       String?
+  notes             String?
+
+  // Tracking
+  currentMileage    Float?
+  currentHours      Float?
+
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  maintenanceRecords MaintenanceRecord[]
+  fuelRecords       FuelRecord[]
+  expenses          Expense[]
+  reminders         Reminder[]
+  documents         Document[]
+
+  @@index([userId])
+}
+
+model MaintenanceRecord {
+  id              String    @id @default(cuid())
+  equipmentId     String
+  equipment       Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  type            String    // oil_change, repair, inspection, tire_rotation, etc.
+  description     String
+  date            DateTime
+  mileage         Float?
+  hours           Float?
+  cost            Float?
+  vendor          String?
+  notes           String?
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([equipmentId])
+  @@index([date])
+}
+
+model FuelRecord {
+  id              String    @id @default(cuid())
+  equipmentId     String
+  equipment       Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  date            DateTime
+  gallons         Float
+  costPerGallon   Float
+  totalCost       Float
+  mileage         Float?
+  hours           Float?
+  location        String?
+  notes           String?
+
+  createdAt       DateTime  @default(now())
+
+  @@index([equipmentId])
+  @@index([date])
+}
+
+model Expense {
+  id              String    @id @default(cuid())
+  equipmentId     String
+  equipment       Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  type            String    // repair, parts, fuel, maintenance, other
+  description     String
+  amount          Float
+  date            DateTime
+  vendor          String?
+  invoiceUrl      String?   // Path to uploaded invoice
+  notes           String?
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([equipmentId])
+  @@index([date])
+  @@index([type])
+}
+
+model Reminder {
+  id              String    @id @default(cuid())
+  equipmentId     String
+  equipment       Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  title           String
+  description     String?
+  dueDate         DateTime?
+  dueMileage      Float?
+  dueHours        Float?
+  completed       Boolean   @default(false)
+  completedDate   DateTime?
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([equipmentId])
+  @@index([completed])
+}
+
+model Document {
+  id              String    @id @default(cuid())
+  equipmentId     String
+  equipment       Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  name            String
+  type            String    // manual, receipt, photo, other
+  url             String
+  uploadDate      DateTime  @default(now())
+
+  @@index([equipmentId])
+}
